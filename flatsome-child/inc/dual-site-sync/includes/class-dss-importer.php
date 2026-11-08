@@ -97,6 +97,10 @@ class DSS_Importer {
 
 		$sections = self::apply( $product, $payload, $mode, $source_site );
 
+		if ( 'full_no_price' === $mode ) {
+			$sections[] = 'قیمت‌ها دست‌نخورده ماند';
+		}
+
 		self::link( $product_id, $source_id, $source_site );
 
 		return array(
@@ -686,6 +690,21 @@ class DSS_Importer {
 				if ( method_exists( $variation, $setter ) ) {
 					$value = $var_data[ $field ];
 					$variation->{$setter}( null === $value ? '' : $value );
+				}
+			}
+
+			/*
+			 * قیمت اولیه‌ی واریشن *جدید* در حالت «بدون قیمت».
+			 *
+			 * شرط !$var_id مهم است: برای واریشنی که از قبل در مقصد هست، این کلید
+			 * نادیده گرفته می‌شود تا قیمتی که آنجا تنظیم کرده‌اید دست‌نخورده بماند.
+			 */
+			if ( ! $var_id && isset( $var_data['initial_price'] ) && is_array( $var_data['initial_price'] ) ) {
+				foreach ( array( 'regular_price', 'sale_price' ) as $price_field ) {
+					if ( array_key_exists( $price_field, $var_data['initial_price'] ) ) {
+						$value = $var_data['initial_price'][ $price_field ];
+						$variation->{'set_' . $price_field}( null === $value ? '' : $value );
+					}
 				}
 			}
 

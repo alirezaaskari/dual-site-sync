@@ -12,7 +12,7 @@ class DSS_Exporter {
 	/**
 	 * حالت‌های مجاز.
 	 */
-	const MODES = array( 'create', 'full', 'full_no_images', 'partial', 'stock' );
+	const MODES = array( 'create', 'full', 'full_no_images', 'full_no_price', 'stock' );
 
 	/**
 	 * آیا این حالت تصاویر را منتقل می‌کند؟
@@ -22,7 +22,7 @@ class DSS_Exporter {
 	 * @return bool
 	 */
 	public static function mode_includes_images( $mode ) {
-		return in_array( $mode, array( 'create', 'full', 'partial' ), true );
+		return in_array( $mode, array( 'create', 'full', 'full_no_price' ), true );
 	}
 
 	/**
@@ -33,7 +33,21 @@ class DSS_Exporter {
 	 * @return bool
 	 */
 	public static function mode_includes_content( $mode ) {
-		return in_array( $mode, array( 'create', 'full', 'full_no_images' ), true );
+		return in_array( $mode, array( 'create', 'full', 'full_no_images', 'full_no_price' ), true );
+	}
+
+	/**
+	 * آیا این حالت قیمت‌ها را منتقل می‌کند؟
+	 *
+	 * شامل قیمت عادی، قیمت فروش ویژه و بازه‌ی زمانی تخفیف، هم برای محصول و هم
+	 * برای واریشن‌ها. حالت «بدون قیمت» همه‌چیز را همگام می‌کند جز همین‌ها.
+	 *
+	 * @param string $mode حالت.
+	 *
+	 * @return bool
+	 */
+	public static function mode_includes_price( $mode ) {
+		return ! in_array( $mode, array( 'full_no_price', 'stock' ), true );
 	}
 
 	/**
@@ -63,7 +77,7 @@ class DSS_Exporter {
 			'create'         => 'ایجاد محصول',
 			'full'           => 'همگام‌سازی کامل',
 			'full_no_images' => 'همگام‌سازی بدون تصاویر',
-			'partial'        => 'به‌روزرسانی جزئی',
+			'full_no_price'  => 'به‌روزرسانی بدون قیمت',
 			'stock'          => 'همگام‌سازی موجودی',
 		);
 
@@ -83,6 +97,7 @@ class DSS_Exporter {
 		$with_images    = self::mode_includes_images( $mode );
 		$with_content   = self::mode_includes_content( $mode );
 		$with_stock     = self::mode_includes_stock( $mode );
+		$with_price     = self::mode_includes_price( $mode );
 		$is_variable    = $product->is_type( 'variable' );
 
 		$payload = array(
@@ -98,16 +113,23 @@ class DSS_Exporter {
 				'images'  => $with_images,
 				'content' => $with_content,
 				'stock'   => $with_stock,
+				'price'   => $with_price,
 			),
 			'product'     => array(),
 		);
 
-		// ---- فیلدهای همیشگی: قیمت و توضیح کوتاه ----
-		$payload['product']['regular_price']     = $product->get_regular_price( 'edit' );
-		$payload['product']['sale_price']        = $product->get_sale_price( 'edit' );
-		$payload['product']['date_on_sale_from'] = $product->get_date_on_sale_from() ? $product->get_date_on_sale_from()->getTimestamp() : null;
-		$payload['product']['date_on_sale_to']   = $product->get_date_on_sale_to() ? $product->get_date_on_sale_to()->getTimestamp() : null;
+		// ---- توضیح کوتاه: در همه‌ی حالت‌ها ----
 		$payload['product']['short_description'] = $product->get_short_description( 'edit' );
+
+		// ---- قیمت ----
+		// در حالت «بدون قیمت» این کلیدها اصلاً در بسته نیستند، پس گیرنده به قیمت
+		// مقصد دست نمی‌زند (importer فقط کلیدهای موجود را اعمال می‌کند).
+		if ( $with_price ) {
+			$payload['product']['regular_price']     = $product->get_regular_price( 'edit' );
+			$payload['product']['sale_price']        = $product->get_sale_price( 'edit' );
+			$payload['product']['date_on_sale_from'] = $product->get_date_on_sale_from() ? $product->get_date_on_sale_from()->getTimestamp() : null;
+			$payload['product']['date_on_sale_to']   = $product->get_date_on_sale_to() ? $product->get_date_on_sale_to()->getTimestamp() : null;
+		}
 
 		if ( 'stock' === $mode ) {
 			$payload['product'] = array();
@@ -367,6 +389,7 @@ class DSS_Exporter {
 		$with_images  = self::mode_includes_images( $mode );
 		$with_content = self::mode_includes_content( $mode );
 		$with_stock   = self::mode_includes_stock( $mode );
+		$with_price   = self::mode_includes_price( $mode );
 		$out          = array();
 
 		foreach ( $product->get_children() as $variation_id ) {
@@ -391,9 +414,23 @@ class DSS_Exporter {
 				'source_variation_id' => $variation_id,
 				'sku'                 => (string) $variation->get_sku( 'edit' ),
 				'attributes'          => $variation->get_variation_attributes(),
-				'regular_price'       => $variation->get_regular_price( 'edit' ),
-				'sale_price'          => $variation->get_sale_price( 'edit' ),
 			);
+
+			if ( $with_price ) {
+				$row['regular_price'] = $variation->get_regular_price( 'edit' );
+				$row['sale_price']    = $variation->get_sale_price( 'edit' );
+			} elseif ( 'full_no_price' === $mode ) {
+				/*
+				 * قیمت واریشن‌های موجود در مقصد عوض نمی‌شود، ولی اگر واریشنی در
+				 * مبدأ تازه اضافه شده باشد، در مقصد بدون قیمت ساخته می‌شد و قابل
+				 * خرید نبود. این قیمت اولیه فقط هنگام *ساخت* واریشن جدید اعمال
+				 * می‌شود (importer) و هیچ‌وقت روی واریشن موجود نمی‌نشیند.
+				 */
+				$row['initial_price'] = array(
+					'regular_price' => $variation->get_regular_price( 'edit' ),
+					'sale_price'    => $variation->get_sale_price( 'edit' ),
+				);
+			}
 
 			if ( 'stock' === $mode ) {
 				$row = array(

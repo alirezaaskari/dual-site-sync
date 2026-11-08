@@ -40,7 +40,7 @@ class DSS_Config {
 			'shared_inventory'           => 'no',   // انبار مشترک: پوش خودکار موجودی هنگام تغییر.
 
 			// خودکارسازی.
-			'auto_sync_mode'             => 'off',  // off|partial|full_no_images|full
+			'auto_sync_mode'             => 'off',  // off|full_no_price|full_no_images|full
 
 			// SKU.
 			'auto_variation_sku'         => 'no',   // ساخت خودکار SKU واریشن‌ها هنگام ذخیره.

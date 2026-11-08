@@ -137,8 +137,8 @@ class DSS_Metabox {
 					همگام‌سازی بدون تصاویر
 				</button>
 
-				<button type="button" class="button dss-btn" data-mode="partial" data-product="<?php echo esc_attr( $product_id ); ?>">
-					به‌روزرسانی جزئی
+				<button type="button" class="button dss-btn" data-mode="full_no_price" data-product="<?php echo esc_attr( $product_id ); ?>">
+					به‌روزرسانی بدون قیمت
 				</button>
 
 				<?php if ( ! $is_linked ) : ?>
@@ -155,7 +155,7 @@ class DSS_Metabox {
 				<ul>
 					<li><strong>کامل:</strong> نام، توضیحات، قیمت، دسته‌بندی، ویژگی‌ها، واریشن‌ها، تصاویر و تنظیمات سواچ.</li>
 					<li><strong>بدون تصاویر:</strong> همان موارد بالا، ولی هیچ تصویری (شاخص، گالری، واریشن، سواچ) منتقل نمی‌شود.</li>
-					<li><strong>جزئی:</strong> فقط قیمت، توضیح کوتاه، دسته‌بندی، ویژگی‌ها، تصاویر و سواچ — نام و توضیحات کامل دست‌نخورده می‌ماند.</li>
+					<li><strong>بدون قیمت:</strong> همه‌چیز مثل «کامل» همگام می‌شود، ولی قیمت عادی، قیمت فروش ویژه و زمان‌بندی تخفیف (برای محصول و واریشن‌ها) دست‌نخورده می‌ماند. فقط واریشنی که در سایت مقابل وجود ندارد و تازه ساخته می‌شود، قیمت اولیه‌اش را از مبدأ می‌گیرد تا قابل خرید باشد.</li>
 					<li><strong>موجودی:</strong> <?php echo DSS_Config::is_on( 'sync_stock_fields' ) ? 'در همگام‌سازی‌ها ارسال می‌شود.' : 'ارسال نمی‌شود (از تنظیمات فعال کنید).'; ?></li>
 				</ul>
 			</details>

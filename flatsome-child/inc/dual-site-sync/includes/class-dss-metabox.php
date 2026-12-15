@@ -73,6 +73,11 @@ class DSS_Metabox {
 					'networkError' => 'خطای ارتباط با سرور.',
 					'confirmSync'  => 'اطلاعات این محصول روی سایت مقابل بازنویسی می‌شود. ادامه می‌دهید؟',
 				),
+				// قیمت سایت دوم (DSS_Peer_Price): فقط وقتی بخش ربات روشن است
+				'peer'    => DSS_Peer_Price::available() ? array(
+					'target'   => DSS_Config::label( DSS_Config::target_key() ),
+					'currency' => html_entity_decode( get_woocommerce_currency_symbol(), ENT_QUOTES, 'UTF-8' ),
+				) : false,
 			)
 		);
 	}
@@ -146,12 +151,23 @@ class DSS_Metabox {
 
 			<div id="dss-status" class="dss-status" aria-live="polite"></div>
 
+			<?php if ( DSS_Peer_Price::available() ) : ?>
+				<button type="button" class="button-link dss-peer-open" data-product="<?php echo esc_attr( $product_id ); ?>"<?php echo $is_linked ? '' : ' hidden'; ?>>
+					قیمت سایت دوم (<?php echo esc_html( $target_name ); ?>)
+				</button>
+				<div id="dss-peer" class="dss-peer" hidden></div>
+			<?php endif; ?>
+
 			<details class="dss-legend">
 				<summary>هر دکمه چه چیزی می‌فرستد؟</summary>
 				<ul>
 					<li><strong>کامل:</strong> نام، توضیحات، قیمت، دسته‌بندی، ویژگی‌ها، واریشن‌ها، تصاویر و تنظیمات سواچ.</li>
 					<li><strong>بدون تصاویر:</strong> همان موارد بالا، ولی هیچ تصویری (شاخص، گالری، واریشن، سواچ) منتقل نمی‌شود.</li>
 					<li><strong>جزئی:</strong> فقط قیمت، توضیح کوتاه، دسته‌بندی، ویژگی‌ها، تصاویر و سواچ — نام و توضیحات کامل دست‌نخورده می‌ماند.</li>
+					<li><strong>زمان ارسال:</strong> با کامل، بدون قیمت و ایجاد محصول می رود.</li>
+					<?php if ( DSS_Peer_Price::available() ) : ?>
+						<li><strong>قیمت سایت دوم:</strong> بعد از همگام سازی کامل، قیمت سایت دوم با درصد پیشنهادی ربات پرسیده می شود.</li>
+					<?php endif; ?>
 					<li><strong>موجودی:</strong> <?php echo DSS_Config::is_on( 'sync_stock_fields' ) ? 'در همگام‌سازی‌ها ارسال می‌شود.' : 'ارسال نمی‌شود (از تنظیمات فعال کنید).'; ?></li>
 				</ul>
 			</details>

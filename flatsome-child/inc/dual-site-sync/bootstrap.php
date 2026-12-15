@@ -15,7 +15,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'DSS_VERSION', '2.0.0' );
+define( 'DSS_VERSION', '2.1.0' );
 define( 'DSS_PATH', trailingslashit( __DIR__ ) );
 define( 'DSS_URL', trailingslashit( get_stylesheet_directory_uri() . '/inc/dual-site-sync' ) );
 define( 'DSS_TEXTDOMAIN', 'dual-site-sync' );
@@ -38,6 +38,7 @@ foreach ( array(
 	'class-dss-rest.php',
 	'class-dss-ajax.php',
 	'class-dss-metabox.php',
+	'class-dss-peer-price.php',
 	'class-dss-price-compare.php',
 	'class-dss-search.php',
 	'class-dss-stock.php',
@@ -67,6 +68,7 @@ function dss_init_modules() {
 
 	DSS_Settings::instance();
 	DSS_Metabox::instance();
+	DSS_Peer_Price::instance();
 	DSS_Price_Compare::instance();
 	DSS_Ajax::instance();
 	DSS_Rest::instance();

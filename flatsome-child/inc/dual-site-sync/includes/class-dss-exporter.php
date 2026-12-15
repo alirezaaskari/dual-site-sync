@@ -98,6 +98,36 @@ class DSS_Exporter {
 	}
 
 	/**
+	 * متاهای ساده ای که همراه محتوای محصول منتقل می شوند.
+	 *
+	 * فقط متن تک خطی یا چند خطی؛ نه آرایه و نه چیزی که به شناسه های
+	 * همین سایت اشاره کند (شناسه ها در سایت مقابل فرق دارند).
+	 * سایت گیرنده هم فقط کلیدهای همین فهرست را می پذیرد.
+	 *
+	 * _delivery_time: «زمان ارسال» زیر عکس محصول (inc/delivery-time-message.php).
+	 *
+	 * @return string[]
+	 */
+	public static function meta_keys() {
+		$keys = apply_filters( 'dss_sync_meta_keys', array( '_delivery_time' ) );
+
+		return array_values( array_unique( array_filter( array_map( 'strval', (array) $keys ) ) ) );
+	}
+
+	/**
+	 * نام فارسی یک متای منتقل شده، برای گزارش.
+	 *
+	 * @param string $key کلید متا.
+	 *
+	 * @return string
+	 */
+	public static function meta_label( $key ) {
+		$labels = array( '_delivery_time' => 'زمان ارسال' );
+
+		return isset( $labels[ $key ] ) ? $labels[ $key ] : $key;
+	}
+
+	/**
 	 * برچسب فارسی حالت.
 	 *
 	 * @param string $mode حالت.
@@ -196,6 +226,22 @@ class DSS_Exporter {
 			// نامک فقط هنگام ایجاد منتقل می‌شود تا آدرس محصول در مقصد پایدار بماند.
 			if ( 'create' === $mode ) {
 				$payload['product']['slug'] = $product->get_slug();
+			}
+		}
+
+		// ---- فیلدهای ساده ی محصول (زمان ارسال و ...) ----
+		// همراه محتوا می روند. مقدار خالی هم فرستاده می شود تا در سایت مقابل
+		// هم پاک شود؛ همگام سازی یعنی دو طرف یکی باشند.
+		if ( $with_content ) {
+			$meta = array();
+
+			foreach ( self::meta_keys() as $key ) {
+				$value        = get_post_meta( $product_id, $key, true );
+				$meta[ $key ] = is_scalar( $value ) ? (string) $value : '';
+			}
+
+			if ( ! empty( $meta ) ) {
+				$payload['meta'] = $meta;
 			}
 		}
 

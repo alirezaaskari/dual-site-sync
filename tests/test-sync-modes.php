@@ -19,6 +19,7 @@ function apply_filters($t, $v) { return $v; }
 function get_permalink($id) { return 'https://a.test/?p=' . $id; }
 function get_edit_post_link($id, $c = '') { return 'https://a.test/edit/' . $id; }
 function absint($v) { return abs((int) $v); }
+function get_post_meta($id, $k, $s = false) { return $GLOBALS['META'][$id][$k] ?? ''; }
 
 class DSS_Config {
     public static $on = ['sync_categories' => false, 'sync_brands' => false,

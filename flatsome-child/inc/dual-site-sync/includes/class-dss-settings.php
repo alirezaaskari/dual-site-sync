@@ -207,6 +207,9 @@ class DSS_Settings {
 
 		update_option( DSS_Config::OPTION, $settings );
 
+		// قیمت سایت دوم در تنظیمات خود ربات ذخیره می شود (یک جا برای هر دو)
+		DSS_Peer_Price::save_settings( is_array( $posted ) ? $posted : array() );
+
 		DSS_Logger::info( 'تنظیمات ذخیره شد.' );
 
 		wp_safe_redirect( add_query_arg( 'saved', 1, self::url() ) );
@@ -390,6 +393,8 @@ class DSS_Settings {
 						</tbody>
 					</table>
 				<?php endforeach; ?>
+
+				<?php DSS_Peer_Price::render_settings(); ?>
 
 				<?php submit_button( 'ذخیره تنظیمات' ); ?>
 			</form>

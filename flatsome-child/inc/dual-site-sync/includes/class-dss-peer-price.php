@@ -62,6 +62,89 @@ class DSS_Peer_Price {
 		return function_exists( 'lotus_tg_peer_price_percent' ) ? (float) lotus_tg_peer_price_percent() : 0.0;
 	}
 
+	/* ---------------- تنظیمات ---------------- */
+
+	/**
+	 * آیا بخش ربات روی سایت هست که تنظیمش را اینجا نشان دهیم؟
+	 *
+	 * @return bool
+	 */
+	public static function bot_present() {
+		return defined( 'LOTUS_TG_PEER_PRICE_OPTION' ) && defined( 'LOTUS_TG_PEER_PRICE_PERCENT' ) && function_exists( 'lotus_tg_peer_price_percent' );
+	}
+
+	/**
+	 * بخش «قیمت سایت دوم» در صفحه تنظیمات همگام سازی.
+	 *
+	 * همان دو تنظیم ربات را نشان می دهد و همان جا ذخیره می کند؛ پس روشن
+	 * و خاموش کردن اینجا پرسش ربات تلگرام را هم روشن و خاموش می کند و
+	 * درصد هم در هر دو یکی است.
+	 */
+	public static function render_settings() {
+		if ( ! self::bot_present() ) {
+			return;
+		}
+
+		$on      = '1' === (string) get_option( LOTUS_TG_PEER_PRICE_OPTION, '0' );
+		$percent = self::percent();
+		$bot_off = function_exists( 'lotus_tg_sync_enabled' ) && ! lotus_tg_sync_enabled();
+		?>
+		<h2>قیمت سایت دوم</h2>
+		<table class="form-table" role="presentation">
+			<tbody>
+				<tr>
+					<th scope="row">پرسیدن قیمت سایت دوم بعد از همگام سازی</th>
+					<td>
+						<input type="hidden" name="dss[peer_price_form]" value="1">
+						<label>
+							<input type="checkbox" name="dss[peer_price_enabled]" value="yes" <?php checked( $on ); ?>>
+							فعال
+						</label>
+						<p class="description">
+							بعد از «همگام سازی کامل» یا «ایجاد محصول»، در صفحه محصول و در ربات تلگرام قیمت سایت دوم
+							با درصد پایین پیشنهاد می شود. خاموش کردن فقط پرسیدن را خاموش می کند؛ قیمت های جدایی که
+							از قبل ثبت شده اند سر جایشان می مانند.
+						</p>
+						<?php if ( $on && $bot_off ) : ?>
+							<p class="description" style="color:#b32d2e;">همگام سازی در تنظیمات ربات تلگرام خاموش است؛ تا روشن نشود، این بخش کار نمی کند.</p>
+						<?php endif; ?>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row">درصد نسبت به سایت اول</th>
+					<td>
+						<input type="number" name="dss[peer_price_percent]" value="<?php echo esc_attr( $percent ); ?>"
+							step="0.1" min="-90" max="1000" class="small-text"> ٪
+						<p class="description">
+							مثلا ۷ یعنی ۷ درصد گران تر؛ عدد منفی یعنی سایت دوم ارزان تر. پیشنهاد به بالا تا ۵۰ هزار
+							تومان گرد می شود و فقط پیشنهاد است: هر عددی بنویسید همان ثبت می شود.
+						</p>
+					</td>
+				</tr>
+			</tbody>
+		</table>
+		<?php
+	}
+
+	/**
+	 * ذخیره همان دو تنظیم، در گزینه های ربات.
+	 *
+	 * @param array $posted داده فرم تنظیمات.
+	 */
+	public static function save_settings( array $posted ) {
+		// اگر این بخش در فرم نبود (ربات نیست)، به چیزی دست نزن
+		if ( ! self::bot_present() || empty( $posted['peer_price_form'] ) ) {
+			return;
+		}
+
+		update_option( LOTUS_TG_PEER_PRICE_OPTION, ! empty( $posted['peer_price_enabled'] ) ? '1' : '0', false );
+
+		if ( isset( $posted['peer_price_percent'] ) && is_numeric( $posted['peer_price_percent'] ) ) {
+			$percent = max( -90, min( 1000, round( (float) $posted['peer_price_percent'], 2 ) ) );
+			update_option( LOTUS_TG_PEER_PRICE_PERCENT, (string) $percent, false );
+		}
+	}
+
 	/**
 	 * قیمت پیشنهادی؛ با همان گرد کردن ربات تا دو جا یک عدد بدهند.
 	 *
@@ -85,7 +168,10 @@ class DSS_Peer_Price {
 			return '';
 		}
 
-		return (string) (int) ( $value >= 10000 ? round( $value / 1000 ) * 1000 : round( $value ) );
+		// همان قاعده ربات: اول عدد صحیح، بعد به بالا تا ۵۰ هزار
+		$value = round( $value );
+
+		return (string) (int) ( $value >= 50000 ? ceil( $value / 50000 ) * 50000 : $value );
 	}
 
 	/**

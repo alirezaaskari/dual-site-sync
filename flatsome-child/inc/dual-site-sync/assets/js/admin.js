@@ -80,7 +80,7 @@
 		return faNumber( n ) + ' ' + ( DSS_Admin.peer.currency || '' );
 	}
 
-	// همان گرد کردن ربات: بالای ده هزار به نزدیک ترین هزار
+	// همان گرد کردن ربات: اول عدد صحیح، بعد به بالا تا ۵۰ هزار
 	function suggest( base, percent ) {
 		var b = parseFloat( base );
 		if ( ! b ) {
@@ -90,7 +90,8 @@
 		if ( v <= 0 ) {
 			return '';
 		}
-		return String( v >= 10000 ? Math.round( v / 1000 ) * 1000 : Math.round( v ) );
+		v = Math.round( v );
+		return String( v >= 50000 ? Math.ceil( v / 50000 ) * 50000 : v );
 	}
 
 	// رقم فارسی و جداکننده را پیش از حساب کنار بگذار

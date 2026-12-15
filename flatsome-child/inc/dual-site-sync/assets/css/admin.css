@@ -135,3 +135,18 @@ ul.dss-issues li:last-child { border-bottom: none; }
 
 .dss-price-empty { margin-top: 20px; padding: 14px 18px; background: #f0f8f1;
 	border-right: 4px solid #00a32a; border-radius: 6px; }
+
+/* ---- قیمت سایت دوم ---- */
+.dss-peer-open { margin-top: 8px; }
+.dss-peer { margin-top: 10px; padding: 10px; border: 1px solid #c3c4c7; border-radius: 4px; background: #f6f7f7; }
+.dss-peer-title { font-weight: 600; margin-bottom: 8px; }
+.dss-peer-pct-row { display: block; margin-bottom: 8px; }
+.dss-peer-pct { width: 64px; }
+.dss-peer-list { max-height: 340px; overflow-y: auto; }
+.dss-peer-row { padding: 6px 0; border-top: 1px solid #dcdcde; }
+.dss-peer-row:first-child { border-top: 0; }
+.dss-peer-name { font-size: 12px; margin-bottom: 4px; }
+.dss-peer-val { width: 100%; }
+.dss-peer-hint { font-size: 11px; color: #646970; margin-top: 3px; }
+.dss-peer-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.dss-peer-status:empty { display: none; }

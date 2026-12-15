@@ -277,6 +277,11 @@ class DSS_Importer {
 
 		$product->save();
 
+		// ---- فیلدهای ساده (زمان ارسال و ...) ----
+		if ( isset( $payload['meta'] ) && is_array( $payload['meta'] ) ) {
+			$sections = array_merge( $sections, self::apply_meta( $product_id, $payload['meta'] ) );
+		}
+
 		// ---- دسته‌بندی و برچسب (نیازمند شناسه) ----
 		if ( isset( $payload['categories'] ) && is_array( $payload['categories'] ) ) {
 			if ( self::apply_terms( $product_id, 'product_cat', $payload['categories'] ) ) {
@@ -351,6 +356,46 @@ class DSS_Importer {
 	}
 
 	/* ------------------------------------------------------------------ */
+
+	/**
+	 * نوشتن متاهای ساده ی رسیده (زمان ارسال و ...).
+	 *
+	 * @param int   $product_id محصول.
+	 * @param array $meta       کلید => مقدار.
+	 *
+	 * @return string[] نام فارسی فیلدهایی که عوض شدند
+	 */
+	public static function apply_meta( $product_id, array $meta ) {
+		$changed = array();
+		$allowed = DSS_Exporter::meta_keys();
+
+		foreach ( $meta as $key => $value ) {
+			$key = (string) $key;
+
+			// فقط کلیدهای فهرست خود این سایت؛ بسته نمی تواند هر متایی را بنویسد.
+			if ( ! in_array( $key, $allowed, true ) || ! is_scalar( $value ) ) {
+				continue;
+			}
+
+			$value   = sanitize_textarea_field( (string) $value );
+			$current = get_post_meta( $product_id, $key, true );
+			$current = is_scalar( $current ) ? (string) $current : '';
+
+			if ( $value === $current ) {
+				continue;
+			}
+
+			if ( '' === $value ) {
+				delete_post_meta( $product_id, $key );
+			} else {
+				update_post_meta( $product_id, $key, wp_slash( $value ) );
+			}
+
+			$changed[] = DSS_Exporter::meta_label( $key );
+		}
+
+		return $changed;
+	}
 
 	/**
 	 * ساخت/تخصیص ترم‌های تاکسونومی با حفظ سلسله‌مراتب.

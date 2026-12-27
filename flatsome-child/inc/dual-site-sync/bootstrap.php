@@ -15,7 +15,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'DSS_VERSION', '2.1.1' );
+define( 'DSS_VERSION', '2.1.2' );
 define( 'DSS_PATH', trailingslashit( __DIR__ ) );
 define( 'DSS_URL', trailingslashit( get_stylesheet_directory_uri() . '/inc/dual-site-sync' ) );
 define( 'DSS_TEXTDOMAIN', 'dual-site-sync' );

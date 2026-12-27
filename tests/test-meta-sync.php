@@ -38,6 +38,7 @@ class WC_Product {
     public function get_type() { return 'simple'; }
     public function is_type($t) { return $t === 'simple'; }
     public function get_gallery_image_ids() { return []; }
+    public function get_attributes() { return []; }
 }
 
 require __DIR__ . '/../flatsome-child/inc/dual-site-sync/includes/class-dss-exporter.php';

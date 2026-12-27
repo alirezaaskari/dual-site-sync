@@ -42,6 +42,19 @@ class FakeDate {
     public function getTimestamp() { return $this->t; }
 }
 
+function sanitize_title($t) { return $t; }
+function wc_attribute_label($n) { return $n; }
+class FakeAttribute {
+    private $n; private $o;
+    public function __construct($n, $o) { $this->n = $n; $this->o = $o; }
+    public function is_taxonomy() { return false; }
+    public function get_name() { return $this->n; }
+    public function get_options() { return $this->o; }
+    public function get_position() { return 0; }
+    public function get_visible() { return true; }
+    public function get_variation() { return false; }
+}
+
 class WC_Product {
     protected $d;
     public function __construct($d) { $this->d = $d; }
@@ -76,7 +89,7 @@ class WC_Product {
     public function get_low_stock_amount() { return ''; }
     public function get_gallery_image_ids() { return $this->v('gallery', []); }
     public function get_children() { return $this->v('children', []); }
-    public function get_attributes() { return []; }
+    public function get_attributes() { return $this->v('attrs', []); }
 }
 
 class WC_Product_Variation extends WC_Product {
@@ -249,6 +262,29 @@ line('«موجودی» همان است: فقط موجودی',
      array_key_exists('stock_status', $b['product'])
      && !array_key_exists('status', $b['product'])
      && !array_key_exists('name', $b['product']));
+
+/* ============================================================ */
+echo "\n########## ۶) ویژگی‌های محصول ساده ##########\n";
+/*
+ * قبلاً ویژگی‌ها فقط برای محصول متغیر می‌رفت و محصول ساده در سایت
+ * مقابل بدون جنس و سایز و برند ساخته می‌شد.
+ */
+$PRODUCTS[20]['attrs'] = [new FakeAttribute('جنس', ['مخمل'])];
+$PRODUCTS[10]['attrs'] = [new FakeAttribute('سایز', ['L', 'XL'])];
+
+foreach (['create', 'full', 'full_no_price'] as $mode) {
+    $b = DSS_Exporter::build(wc_get_product(20), $mode);
+    line("$mode: ویژگیِ محصول ساده می‌رود",
+         ($b['attributes'][0]['name'] ?? '') === 'جنس'
+         && ($b['attributes'][0]['options'] ?? []) === ['مخمل']);
+    line("$mode: محصول ساده وریشن ندارد", !isset($b['variations']));
+}
+
+$b = DSS_Exporter::build(wc_get_product(10), 'full');
+line('ویژگیِ محصول متغیر مثل قبل می‌رود', ($b['attributes'][0]['name'] ?? '') === 'سایز');
+
+$b = DSS_Exporter::build(wc_get_product(20), 'stock');
+line('«موجودی» ویژگی نمی‌برد', !isset($b['attributes']));
 
 printf("\n  نتیجه: %d پاس، %d شکست\n", $pass, $fail);
 exit($fail === 0 ? 0 : 1);

@@ -278,7 +278,8 @@ class DSS_Exporter {
 		}
 
 		// ---- ویژگی‌ها و واریشن‌ها ----
-		if ( $is_variable && 'stock' !== $mode ) {
+		// ویژگی‌های محصول ساده هم فرستاده می‌شود (قبلاً فقط متغیر).
+		if ( ( $is_variable || $product->is_type( 'simple' ) ) && 'stock' !== $mode ) {
 			$payload['attributes'] = self::export_attributes( $product );
 		}
 

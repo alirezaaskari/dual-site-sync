@@ -496,6 +496,13 @@ class DSS_Exporter {
 			if ( $with_price ) {
 				$row['regular_price'] = $variation->get_regular_price( 'edit' );
 				$row['sale_price']    = $variation->get_sale_price( 'edit' );
+
+				// بدون تاریخ، حراج زمان‌دار در مقصد همان لحظه شروع می‌شد و تمام هم نمی‌شد.
+				$from = $variation->get_date_on_sale_from( 'edit' );
+				$to   = $variation->get_date_on_sale_to( 'edit' );
+
+				$row['date_on_sale_from'] = $from ? $from->getTimestamp() : null;
+				$row['date_on_sale_to']   = $to ? $to->getTimestamp() : null;
 			}
 
 			if ( $with_stock ) {

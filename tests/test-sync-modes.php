@@ -111,7 +111,8 @@ $PRODUCTS = [
     10 => ['id' => 10, 'sku' => 'SH-1', 'type' => 'variable', 'name' => 'پیراهن',
            'regular_price' => '', 'children' => [11, 12], 'gallery' => [9001]],
     11 => ['id' => 11, 'sku' => 'SH-1-L', 'type' => 'variation', 'parent' => 10,
-           'regular_price' => '1800000', 'sale_price' => '1500000'],
+           'regular_price' => '1800000', 'sale_price' => '1500000',
+           'from' => 1700000000, 'to' => 1800000000],
     12 => ['id' => 12, 'sku' => 'SH-1-XL', 'type' => 'variation', 'parent' => 10,
            'regular_price' => '1900000', 'sale_price' => ''],
     20 => ['id' => 20, 'sku' => 'KT-1', 'type' => 'simple', 'name' => 'کت',
@@ -285,6 +286,19 @@ line('ویژگیِ محصول متغیر مثل قبل می‌رود', ($b['attr
 
 $b = DSS_Exporter::build(wc_get_product(20), 'stock');
 line('«موجودی» ویژگی نمی‌برد', !isset($b['attributes']));
+
+/* ============================================================ */
+echo "\n########## ۷) حراج زمان‌دار وریشن ##########\n";
+/* بدون تاریخ، حراجِ هفته‌ی بعد در سایت مقابل همان لحظه شروع می‌شد. */
+$b = DSS_Exporter::build(wc_get_product(10), 'full');
+line('تاریخ شروع و پایان می‌رود',
+     $b['variations'][0]['date_on_sale_from'] === 1700000000
+     && $b['variations'][0]['date_on_sale_to'] === 1800000000);
+line('وریشن بدون تاریخ، «بدون تاریخ» می‌برد',
+     array_key_exists('date_on_sale_from', $b['variations'][1])
+     && $b['variations'][1]['date_on_sale_from'] === null);
+$b = DSS_Exporter::build(wc_get_product(10), 'full_no_price');
+line('«بدون قیمت» تاریخ حراج هم نمی‌برد', !has_any($b['variations'][0], $PRICE_KEYS));
 
 printf("\n  نتیجه: %d پاس، %d شکست\n", $pass, $fail);
 exit($fail === 0 ? 0 : 1);

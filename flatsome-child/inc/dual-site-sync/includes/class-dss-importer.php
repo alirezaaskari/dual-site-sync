@@ -734,6 +734,13 @@ class DSS_Importer {
 				}
 			}
 
+			// کلیدِ نبوده یعنی «دست نزن» (بسته‌ی بدون قیمت، یا نسخه‌ی قدیمی در سایت مقابل).
+			foreach ( array( 'date_on_sale_from', 'date_on_sale_to' ) as $field ) {
+				if ( array_key_exists( $field, $var_data ) ) {
+					$variation->{'set_' . $field}( $var_data[ $field ] ? absint( $var_data[ $field ] ) : null );
+				}
+			}
+
 			if ( $with_stock ) {
 				if ( array_key_exists( 'manage_stock', $var_data ) ) {
 					$variation->set_manage_stock( (bool) $var_data['manage_stock'] );
@@ -881,6 +888,71 @@ class DSS_Importer {
 		// سازگاری با نسخه‌ی قدیمی.
 		update_post_meta( $post_id, self::LEGACY_SOURCE_ID, absint( $remote_id ) );
 		update_post_meta( $post_id, self::LEGACY_SOURCE_SITE, sanitize_key( $remote_site ) );
+	}
+
+	/**
+	 * woocommerce_duplicate_product_exclude_meta: «تکثیر» ووکامرس پیوند را هم کپی
+	 * می‌کرد و محصول تازه به همتای محصول قبلی «متصل» دیده می‌شد.
+	 *
+	 * @param array $keys متاهایی که کپی نمی‌شوند.
+	 *
+	 * @return array
+	 */
+	public static function exclude_link_from_duplicate( $keys ) {
+		return array_merge(
+			(array) $keys,
+			array(
+				self::META_REMOTE_ID,
+				self::META_REMOTE_SITE,
+				self::META_CREATED_BY,
+				self::META_LAST_SYNC,
+				self::LEGACY_SOURCE_ID,
+				self::LEGACY_SOURCE_SITE,
+			)
+		);
+	}
+
+	/**
+	 * شناسه‌ی همتای این محصول؛ صفر اگر متصل نیست یا پیوندش از محصول دیگری کپی شده.
+	 *
+	 * برای محصولاتی که پیش از اصلاحِ بالا تکثیر شده‌اند: از دو محصول با یک
+	 * پیوند، پیوند مالِ قدیمی‌تر است.
+	 *
+	 * @param int $product_id محصول.
+	 *
+	 * @return int
+	 */
+	public static function own_remote_id( $product_id ) {
+		global $wpdb;
+
+		$product_id = absint( $product_id );
+		$remote_id  = absint( get_post_meta( $product_id, self::META_REMOTE_ID, true ) );
+
+		if ( ! $remote_id ) {
+			return 0;
+		}
+
+		$original = $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT pm1.post_id
+				 FROM {$wpdb->postmeta} pm1
+				 INNER JOIN {$wpdb->postmeta} pm2 ON pm1.post_id = pm2.post_id
+				 INNER JOIN {$wpdb->posts}   p   ON p.ID        = pm1.post_id
+				 WHERE pm1.meta_key = %s AND pm1.meta_value = %d
+				   AND pm2.meta_key = %s AND pm2.meta_value = %s
+				   AND p.post_type = 'product'
+				   AND p.post_status != 'trash'
+				   AND p.ID < %d
+				 LIMIT 1",
+				self::META_REMOTE_ID,
+				$remote_id,
+				self::META_REMOTE_SITE,
+				(string) get_post_meta( $product_id, self::META_REMOTE_SITE, true ),
+				$product_id
+			)
+		);
+
+		return $original ? 0 : $remote_id;
 	}
 
 	/**

@@ -57,6 +57,10 @@ class DSS_Client {
 }
 
 /* ---------- شبیه‌ساز ووکامرس ---------- */
+function get_woocommerce_currency() { return 'IRT'; }
+function get_permalink($id) { return 'https://a.test/?p=' . $id; }
+function admin_url($p = '') { return 'https://a.test/wp-admin/' . $p; }
+
 $PRODUCTS = [];
 class FakeProduct {
     private $d;

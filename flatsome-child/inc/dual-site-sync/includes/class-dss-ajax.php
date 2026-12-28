@@ -94,7 +94,7 @@ class DSS_Ajax {
 
 		// جلوگیری از ایجاد تکراری.
 		if ( 'create' === $mode ) {
-			$remote_id = absint( get_post_meta( $product_id, DSS_Importer::META_REMOTE_ID, true ) );
+			$remote_id = DSS_Importer::own_remote_id( $product_id );
 
 			if ( $remote_id ) {
 				return array(

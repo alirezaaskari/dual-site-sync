@@ -31,6 +31,7 @@ class DSS_Importer {
     const META_REMOTE_ID = '_dss_remote_id';
     const META_CREATED_BY = '_dss_created_by';
     public static function link($a, $b, $c) {}
+    public static function own_remote_id($id) { return absint(get_post_meta($id, self::META_REMOTE_ID, true)); }
 }
 class DSS_Logger { public static function log($l, $m, $c = []) {} public static function error($m, $c = []) {} }
 

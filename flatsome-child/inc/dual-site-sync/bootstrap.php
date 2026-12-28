@@ -15,7 +15,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'DSS_VERSION', '2.1.2' );
+define( 'DSS_VERSION', '2.1.3' );
 define( 'DSS_PATH', trailingslashit( __DIR__ ) );
 define( 'DSS_URL', trailingslashit( get_stylesheet_directory_uri() . '/inc/dual-site-sync' ) );
 define( 'DSS_TEXTDOMAIN', 'dual-site-sync' );
@@ -75,6 +75,8 @@ function dss_init_modules() {
 	DSS_Search::instance();
 	DSS_Stock::instance();
 	DSS_Variation_Sku::instance();
+
+	add_filter( 'woocommerce_duplicate_product_exclude_meta', array( 'DSS_Importer', 'exclude_link_from_duplicate' ) );
 
 	do_action( 'dss_loaded' );
 }

@@ -111,7 +111,7 @@ class DSS_Metabox {
 		$target      = DSS_Config::target();
 		$target_name = DSS_Config::label( $target_key );
 
-		$remote_id   = absint( get_post_meta( $product_id, DSS_Importer::META_REMOTE_ID, true ) );
+		$remote_id   = DSS_Importer::own_remote_id( $product_id );
 		$remote_site = get_post_meta( $product_id, DSS_Importer::META_REMOTE_SITE, true );
 		$last_sync   = get_post_meta( $product_id, DSS_Importer::META_LAST_SYNC, true );
 		$is_linked   = ( $remote_id && $remote_site === $target_key );

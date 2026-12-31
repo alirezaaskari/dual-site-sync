@@ -59,7 +59,8 @@ class DSS_Exporter {
 	 * @return bool
 	 */
 	public static function mode_includes_stock( $mode ) {
-		if ( 'stock' === $mode || self::mode_is_complete( $mode ) ) {
+		// محصولِ تازه بدون این، بدون شمارش و همیشه «موجود» ساخته می‌شد.
+		if ( in_array( $mode, array( 'stock', 'create' ), true ) || self::mode_is_complete( $mode ) ) {
 			return true;
 		}
 
@@ -201,7 +202,7 @@ class DSS_Exporter {
 			$payload['product']['stock_quantity'] = $product->get_stock_quantity( 'edit' );
 			$payload['product']['stock_status']   = $product->get_stock_status( 'edit' );
 			$payload['product']['backorders']     = $product->get_backorders( 'edit' );
-			$payload['product']['low_stock_amount'] = $product->get_low_stock_amount();
+			$payload['product']['low_stock_amount'] = $product->get_low_stock_amount( 'edit' );
 		}
 
 		// ---- محتوا ----
@@ -218,6 +219,7 @@ class DSS_Exporter {
 			$payload['product']['width']              = $product->get_width( 'edit' );
 			$payload['product']['height']             = $product->get_height( 'edit' );
 			$payload['product']['purchase_note']      = $product->get_purchase_note();
+			$payload['product']['sold_individually']  = $product->get_sold_individually( 'edit' );
 
 			if ( self::mode_includes_status( $mode ) ) {
 				$payload['product']['status'] = $product->get_status();
@@ -285,6 +287,13 @@ class DSS_Exporter {
 
 		if ( $is_variable ) {
 			$payload['variations'] = self::export_variations( $product, $mode );
+
+			// موجودیِ وریشن‌های گروه‌دار در گروه است، نه در خودشان.
+			$stock_groups = $with_stock ? DSS_Stock_Groups::export( $product ) : null;
+
+			if ( null !== $stock_groups ) {
+				$payload['stock_groups'] = $stock_groups;
+			}
 		}
 
 		// ---- افزونه‌ی سواچ ----
@@ -510,6 +519,7 @@ class DSS_Exporter {
 				$row['stock_quantity'] = $variation->get_stock_quantity( 'edit' );
 				$row['stock_status']   = $variation->get_stock_status( 'edit' );
 				$row['backorders']     = $variation->get_backorders( 'edit' );
+				$row['low_stock_amount'] = $variation->get_low_stock_amount( 'edit' );
 			}
 
 			if ( $with_content ) {

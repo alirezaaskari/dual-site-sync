@@ -33,6 +33,7 @@ class DSS_Media {
     public static function featured_url($id) { return 'https://a.test/img/' . $id . '.jpg'; }
     public static function url($id) { return 'https://a.test/img/' . $id . '.jpg'; }
 }
+class DSS_Stock_Groups { public static function export($p) { return null; } }
 class DSS_Swatches { public static function export($p, $i) { return []; } }
 class DSS_Variation_Gallery { public static function export($id) { return []; } }
 
@@ -86,7 +87,8 @@ class WC_Product {
     public function get_stock_quantity($c = 'view') { return $this->v('stock_quantity', null); }
     public function get_stock_status($c = 'view') { return $this->v('stock_status', 'instock'); }
     public function get_backorders($c = 'view') { return 'no'; }
-    public function get_low_stock_amount() { return ''; }
+    public function get_low_stock_amount($c = 'view') { return ''; }
+    public function get_sold_individually($c = 'view') { return false; }
     public function get_gallery_image_ids() { return $this->v('gallery', []); }
     public function get_children() { return $this->v('children', []); }
     public function get_attributes() { return $this->v('attrs', []); }
@@ -244,6 +246,10 @@ foreach (['full' => 'کامل', 'full_no_price' => 'بدون قیمت'] as $mode
     line("$fa: موجودیِ وریشن می‌رود",
          array_key_exists('stock_status', $v['variations'][0]));
 }
+
+$b = DSS_Exporter::build(wc_get_product(20), 'create');
+line('ایجاد محصول: موجودی می‌رود', ($b['product']['manage_stock'] ?? null) === true && $b['flags']['stock'] === true);
+line('«فروش تکی» می‌رود', array_key_exists('sold_individually', $b['product']));
 
 echo "\n  حالت‌های دیگر هنوز به تنظیم گوش می‌دهند:\n";
 foreach (['full_no_images' => 'بدون تصاویر', 'partial' => 'جزئی'] as $mode => $fa) {

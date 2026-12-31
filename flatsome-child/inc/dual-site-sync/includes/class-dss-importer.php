@@ -143,6 +143,11 @@ class DSS_Importer {
 			}
 		}
 
+		// پیش از نخستین ذخیره: ماژول «موجودی مشترک» بعد از آن این محصول را «از قبل موجود» می‌داند.
+		if ( ! empty( $payload['flags']['stock'] ) && isset( $payload['product'] ) && is_array( $payload['product'] ) ) {
+			self::set_stock( $product, $payload['product'] );
+		}
+
 		$product->save();
 
 		$product_id = $product->get_id();
@@ -198,7 +203,7 @@ class DSS_Importer {
 
 		foreach ( array( 'regular_price', 'sale_price', 'short_description', 'name', 'description', 'slug',
 			'menu_order', 'catalog_visibility', 'featured', 'tax_status', 'tax_class', 'weight',
-			'length', 'width', 'height', 'purchase_note', 'status' ) as $field ) {
+			'length', 'width', 'height', 'purchase_note', 'sold_individually', 'status' ) as $field ) {
 
 			if ( ! array_key_exists( $field, $data ) ) {
 				continue;
@@ -242,25 +247,7 @@ class DSS_Importer {
 
 		// ---- موجودی ----
 		if ( ! empty( $flags['stock'] ) ) {
-			if ( array_key_exists( 'manage_stock', $data ) ) {
-				$product->set_manage_stock( (bool) $data['manage_stock'] );
-			}
-
-			if ( array_key_exists( 'stock_quantity', $data ) ) {
-				$product->set_stock_quantity( null === $data['stock_quantity'] ? null : wc_stock_amount( $data['stock_quantity'] ) );
-			}
-
-			if ( array_key_exists( 'stock_status', $data ) && $data['stock_status'] ) {
-				$product->set_stock_status( $data['stock_status'] );
-			}
-
-			if ( array_key_exists( 'backorders', $data ) && $data['backorders'] ) {
-				$product->set_backorders( $data['backorders'] );
-			}
-
-			if ( array_key_exists( 'low_stock_amount', $data ) ) {
-				$product->set_low_stock_amount( '' === $data['low_stock_amount'] ? '' : $data['low_stock_amount'] );
-			}
+			self::set_stock( $product, $data );
 
 			$sections[] = 'موجودی';
 		}
@@ -332,6 +319,15 @@ class DSS_Importer {
 			}
 		}
 
+		// ---- گروه‌های موجودی (بعد از وریشن‌ها، چون با SKU آن‌ها پیدا می‌شوند) ----
+		if ( ! empty( $flags['stock'] ) && isset( $payload['stock_groups'] ) && is_array( $payload['stock_groups'] ) && $product->is_type( 'variable' ) ) {
+			$groups_note = DSS_Stock_Groups::import( $product_id, $payload['stock_groups'] );
+
+			if ( '' !== $groups_note ) {
+				$sections[] = $groups_note;
+			}
+		}
+
 		// ---- افزونه‌ی سواچ ----
 		if ( isset( $payload['swatches'] ) && is_array( $payload['swatches'] ) && DSS_Config::is_on( 'sync_swatches' ) ) {
 			$sections = array_merge( $sections, DSS_Swatches::import( $product_id, $payload['swatches'] ) );
@@ -352,10 +348,44 @@ class DSS_Importer {
 
 		do_action( 'dss_after_import', $product_id, $payload, $mode, $source_site );
 
+		// گزارش نباید بگوید «موجودی» به‌روز شد وقتی سایت مقصد عددِ خودش را نگه داشته است.
+		if ( ! empty( $flags['stock'] ) && DSS_Stock_Groups::kept_own_stock( $product_id, $payload, $source_site ) ) {
+			$sections   = array_values( array_diff( $sections, array( 'موجودی' ) ) );
+			$sections[] = '⚠ موجودی عوض نشد: در سایت مقصد «ووکامرس ← موجودی مشترک ← تنظیمات» روی حالتی است که عددِ خودش را نگه می‌دارد';
+		}
+
 		return $sections;
 	}
 
 	/* ------------------------------------------------------------------ */
+
+	/**
+	 * فیلدهای موجودی، برای محصول و وریشن. کلیدِ نبوده یعنی «دست نزن».
+	 *
+	 * @param WC_Product $product محصول یا وریشن.
+	 * @param array      $data    داده‌ی رسیده.
+	 */
+	private static function set_stock( $product, array $data ) {
+		if ( array_key_exists( 'manage_stock', $data ) ) {
+			$product->set_manage_stock( (bool) $data['manage_stock'] );
+		}
+
+		if ( array_key_exists( 'stock_quantity', $data ) ) {
+			$product->set_stock_quantity( null === $data['stock_quantity'] ? null : wc_stock_amount( $data['stock_quantity'] ) );
+		}
+
+		if ( ! empty( $data['stock_status'] ) ) {
+			$product->set_stock_status( $data['stock_status'] );
+		}
+
+		if ( ! empty( $data['backorders'] ) ) {
+			$product->set_backorders( $data['backorders'] );
+		}
+
+		if ( array_key_exists( 'low_stock_amount', $data ) ) {
+			$product->set_low_stock_amount( null === $data['low_stock_amount'] ? '' : $data['low_stock_amount'] );
+		}
+	}
 
 	/**
 	 * نوشتن متاهای ساده ی رسیده (زمان ارسال و ...).
@@ -742,21 +772,7 @@ class DSS_Importer {
 			}
 
 			if ( $with_stock ) {
-				if ( array_key_exists( 'manage_stock', $var_data ) ) {
-					$variation->set_manage_stock( (bool) $var_data['manage_stock'] );
-				}
-
-				if ( array_key_exists( 'stock_quantity', $var_data ) ) {
-					$variation->set_stock_quantity( null === $var_data['stock_quantity'] ? null : wc_stock_amount( $var_data['stock_quantity'] ) );
-				}
-
-				if ( ! empty( $var_data['stock_status'] ) ) {
-					$variation->set_stock_status( $var_data['stock_status'] );
-				}
-
-				if ( ! empty( $var_data['backorders'] ) ) {
-					$variation->set_backorders( $var_data['backorders'] );
-				}
+				self::set_stock( $variation, $var_data );
 			}
 
 			/*
